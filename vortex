@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+import time
+import sys
+import math
+import random
+
+# --- Configuration ---
+FRAMES_PER_SECOND = 25
+VORTEX_RADIUS = 15
+
+# ANSI Color Codes
+COLORS = {
+    'cyan': '\033[96m',
+    'green': '\033[92m',
+    'yellow': '\033[93m',
+    'blue': '\033[94m',
+    'purple': '\033[95m',
+    'reset': '\033[0m'
+}
+CHARS = ['0', '1', '.', 'o']
+
+# --- ANSI Terminal Control Codes ---
+HIDE_CURSOR = '\033[?25l'
+SHOW_CURSOR = '\033[?25h'
+MOVE_CURSOR_UP = f"\033[{VORTEX_RADIUS*2 + 2}A"
+
+def generate_frame(iteration):
+    angle_offset = iteration * 0.2
+    pulse_effect = math.sin(iteration * 0.1) * 5
+    
+    frame_lines = []
+    for y in range(-VORTEX_RADIUS, VORTEX_RADIUS + 1):
+        line_chars = []
+        for x in range(-VORTEX_RADIUS * 2, VORTEX_RADIUS * 2 + 1):
+            dist_sq = x*x + y*y
+            dist = math.sqrt(dist_sq)
+            
+            if dist > VORTEX_RADIUS:
+                line_chars.append(' ')
+                continue
+
+            angle = math.atan2(y, x)
+            spiral_val = math.sin(angle * 3 + dist * 0.5 + angle_offset)
+            
+            threshold = 0.6 + (pulse_effect * 0.02)
+            if spiral_val > threshold:
+                color_key = list(COLORS.keys())[int(dist / 3) % (len(COLORS)-1)]
+                char = f"{COLORS[color_key]}{random.choice(CHARS)}{COLORS['reset']}"
+            elif spiral_val < -threshold:
+                char = f"{COLORS['blue']}.{COLORS['reset']}"
+            else:
+                char = ' '
+                
+            line_chars.append(char)
+        frame_lines.append("".join(line_chars))
+        
+    return "\n".join(frame_lines)
+
+def main():
+    iteration = 0
+    sys.stdout.write(HIDE_CURSOR)
+    try:
+        print("\n" * (VORTEX_RADIUS * 2 + 2))
+        while True:
+            current_frame = generate_frame(iteration)
+            sys.stdout.write(MOVE_CURSOR_UP)
+            sys.stdout.write(current_frame)
+            sys.stdout.flush()
+            time.sleep(1.0 / FRAMES_PER_SECOND)
+            iteration += 1
+    except KeyboardInterrupt:
+        sys.stdout.write(SHOW_CURSOR)
+        print("\nAnimation stopped.")
+
+if __name__ == "__main__":
+    main()
